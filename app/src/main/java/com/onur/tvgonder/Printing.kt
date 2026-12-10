@@ -1,4 +1,4 @@
-// v0.55 – 2026-11-27: çift taraflı yazdırma (uzun/kısa kenar); kimlik gerçek boyut; çoklu dosya, sayfa düzeni (Tek/2'li/4'lü/6'lı/Kimlik), önizleme, PDF
+// v0.56 – 2026-12-10: kimlik yan yana ya da alt alta (gerçek boyut, tek kağıt); çift taraflı yazdırma; çoklu dosya, sayfa düzeni, önizleme, PDF
 package com.onur.tvgonder
 
 import android.app.Activity
@@ -43,7 +43,7 @@ sealed class PrintItem(val name: String) {
 
 /** Bir kağıda kaç sayfa/resim konacağı. Kimlik: ön + arka yüz gerçek kart boyutunda. */
 enum class Layout(val perSheet: Int, val label: String) {
-    One(1, "Tek"), Two(2, "2'li"), Four(4, "4'lü"), Six(6, "6'lı"), Id(2, "Kimlik")
+    One(1, "Tek"), Two(2, "2'li"), Four(4, "4'lü"), Six(6, "6'lı"), Id(2, "Kimlik (alt alta)"), IdSide(2, "Kimlik (yan yana)")
 }
 
 /** Seçilen tüm dosyalar; her PDF sayfası ve her resim bir "parça". */
@@ -171,7 +171,8 @@ object Printing {
         val tiles = job.tiles.subList(start, min(start + layout.perSheet, job.tiles.size))
         val p = paint(color)
 
-        if (layout == Layout.Id) {
+        if (layout == Layout.Id || layout == Layout.IdSide) {
+            val side = layout == Layout.IdSide
             // Kimlik/kart: 85,6 × 54 mm, üst üste, arada boşluk; kesim için ince çerçeve.
             // Gerçek boyut: kağıt (nokta) birimi mm ile tam ölçekli; A4/A5'te ölçek 1 kalır.
             var cw = mm(85.6f); var ch = mm(54f)
@@ -180,8 +181,13 @@ object Printing {
             cw *= fit; ch *= fit
             val top = r.top + mm(10f)
             val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 0.6f; this.color = Color.LTGRAY }
+            // Yan yana: iki kart yatayda ortalanmış (A4 dikeyde 2 × 85,6 mm + boşluk sığar)
+            val sideFit = if (side) min(1f, (r.width() - gap) / (2 * cw)) else 1f
+            val scw = cw * sideFit; val sch = ch * sideFit
+            val left0 = r.centerX() - (2 * scw + gap) / 2
             tiles.forEachIndexed { k, (item, page) ->
-                val box = RectF(r.centerX() - cw / 2, top + k * (ch + gap), r.centerX() + cw / 2, top + k * (ch + gap) + ch)
+                val box = if (side) RectF(left0 + k * (scw + gap), top, left0 + k * (scw + gap) + scw, top + sch)
+                else RectF(r.centerX() - cw / 2, top + k * (ch + gap), r.centerX() + cw / 2, top + k * (ch + gap) + ch)
                 val bmp = tileBitmap(ctx, item, page, maxPx)
                 drawFit(c, bmp, box, p, autoRotate = true)
                 bmp.recycle()
@@ -196,7 +202,7 @@ object Printing {
             Layout.Two -> if (land) 2 to 1 else 1 to 2
             Layout.Four -> 2 to 2
             Layout.Six -> if (land) 3 to 2 else 2 to 3
-            Layout.Id -> 1 to 2
+            Layout.Id, Layout.IdSide -> 1 to 2
         }
         val gap = if (layout == Layout.One) 0f else mm(4f)
         val cw = (r.width() - gap * (cols - 1)) / cols
@@ -212,7 +218,7 @@ object Printing {
 
     private fun maxPxFor(layout: Layout) = when (layout) {
         Layout.One -> 2200
-        Layout.Two, Layout.Id -> 1600
+        Layout.Two, Layout.Id, Layout.IdSide -> 1600
         else -> 1200
     }
 

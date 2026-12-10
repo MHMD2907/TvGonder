@@ -118,7 +118,8 @@ object GuideText {
         "🖨️ Yazdırma" to listOf(
             "Kimlik / kart (ön + arka tek kağıtta, gerçek boyutta):",
             "1. Yazdır → \"🪪 Kimlik / kart tara\" → önce ön yüzü, sonra arka yüzü çek (kenarlar kendiliğinden kırpılır).",
-            "2. Düzen kendiliğinden \"Kimlik\" olur: iki yüz tek A4'e, 85,6 × 54 mm alt alta. Önizlemede \"Kağıt 1 / 1\" görünür.",
+            "• Tarayıcı kimliği görünce kendisi çeker; kartı çevirip arka yüzü gösterince onu da çeker. Sonra Kaydet/Bitti'ye bas.",
+            "2. Düzen kendiliğinden \"Kimlik (alt alta)\" olur; istersen \"Kimlik (yan yana)\" seç. İki yüz tek A4'e, 85,6 × 54 mm. Önizlemede \"Kağıt 1 / 1\" görünür.",
             "3. Yazıcıya gönder ya da PDF olarak kaydet (tek sayfalık PDF). Yazdırma ekranında \"Sayfaya sığdır\" varsa kapat.",
             "Diğer belgeler:",
             "1. Fotoğraf, Dosya / PDF ya da Belge tara → seç.",

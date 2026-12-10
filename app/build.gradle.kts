@@ -1,4 +1,4 @@
-// v0.55 – 2026-11-27: sürüm 0.55 (kimlik tarama tek kağıt gerçek boyut, çift taraflı yazdırma)
+// v0.56 – 2026-12-10: sürüm 0.56 (kimlik yan yana, kimlik tara düğmesi düzeltmesi)
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,8 +12,8 @@ android {
         applicationId = "com.onur.tvgonder"
         minSdk = 24
         targetSdk = 34
-        versionCode = 57
-        versionName = "0.55"
+        versionCode = 58
+        versionName = "0.56"
     }
     signingConfigs {
         getByName("debug") {

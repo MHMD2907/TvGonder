@@ -1,4 +1,4 @@
-// v0.55 – 2026-11-27: Kimlik tara düğmesi (ön+arka tek kağıt, gerçek boyut, kendiliğinden Kimlik düzeni); çift taraflı yazdırma; sayfa başına 2/4/6; belge tara, önizleme, PDF
+// v0.56 – 2026-12-10: kimlik yan yana seçeneği; Kimlik tara düğmesi yazısı tam görünür; çift taraflı; sayfa başına 2/4/6; belge tara, önizleme, PDF
 package com.onur.tvgonder.ui
 
 import android.app.Activity
@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -242,14 +243,15 @@ fun PrintScreen(incoming: List<Uri> = emptyList(), onIncomingHandled: () -> Unit
             PrintCard("Sayfa düzeni") {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Layout.entries.forEach { l ->
-                        FilterChip(selected = layout == l, onClick = { layout = l; sheet = 0; if (l == Layout.Id) landscape = false }, label = { Text(l.label) })
+                        FilterChip(selected = layout == l, onClick = { layout = l; sheet = 0; if (l == Layout.Id || l == Layout.IdSide) landscape = false }, label = { Text(l.label) })
                     }
                 }
                 Text(
                     when (layout) {
                         Layout.One -> "Her resim / PDF sayfası ayrı kağıda, sayfaya sığdırılarak."
                         Layout.Two, Layout.Four, Layout.Six -> "Sayfa başına ${layout.perSheet}: bir kağıda ${layout.perSheet} resim/PDF sayfası küçültülerek basılır."
-                        Layout.Id -> "Ön ve arka yüzü sırayla seç ya da \"Belge tara\" ile çek (kenarlar otomatik kırpılır). Gerçek kart boyutunda (85,6 × 54 mm) alt alta basılır."
+                        Layout.Id -> "Ön ve arka yüz tek kağıtta, gerçek kart boyutunda (85,6 × 54 mm) alt alta."
+                        Layout.IdSide -> "Ön ve arka yüz tek kağıtta, gerçek kart boyutunda (85,6 × 54 mm) yan yana."
                     },
                     style = MaterialTheme.typography.bodyMedium, color = TextMuted,
                 )
@@ -355,8 +357,11 @@ private fun PickRow(busy: Boolean, onPhotos: () -> Unit, onFiles: () -> Unit, on
             OutlinedButton(enabled = !busy, onClick = onIdScan, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) { Text("+ Kimlik tara") }
         }
     } else {
-        Button(enabled = !busy, onClick = onIdScan, modifier = Modifier.fillMaxWidth().height(64.dp), shape = RoundedCornerShape(18.dp)) {
-            Text("🪪  Kimlik / kart tara (ön + arka → tek kağıt)")
+        Button(enabled = !busy, onClick = onIdScan, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(18.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("🪪  Kimlik / kart tara", style = MaterialTheme.typography.titleMedium)
+                Text("ön + arka → tek kağıt, gerçek boyut", style = MaterialTheme.typography.bodySmall)
+            }
         }
         OutlinedButton(enabled = !busy, onClick = onScan, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) {
             Text("📷  Belge tara (çok sayfa)")
