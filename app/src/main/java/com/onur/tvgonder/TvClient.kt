@@ -1,4 +1,5 @@
-// v0.54 – 2026-11-19: ileri/geri sarma, otomatik sıradaki ve ekran yapısı komutları Fare eklentisine gider (önceden yanlış uygulamaya gidiyordu); Fare dökümü
+// v0.58 – 2026-12-10: belirli bir alıcıya gönderebilir (kuyruk, dosyayı seçilen TV'ye götürür)
+// önceki: v0.54 – 2026-11-19: ileri/geri sarma, otomatik sıradaki ve ekran yapısı komutları Fare eklentisine gider (önceden yanlış uygulamaya gidiyordu); Fare dökümü
 package com.onur.tvgonder
 
 import android.content.Context
@@ -78,7 +79,7 @@ class Remote(private val host: String, private val token: String) {
 }
 
 /** Telefonun TV ile konuşan tarafı. */
-class TvClient(private val store: Store) {
+class TvClient(private val store: Store, private val fixed: Target? = null) {
     private val http = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.SECONDS)
@@ -86,8 +87,8 @@ class TvClient(private val store: Store) {
         .build()
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
-    private fun base() = "http://${store.tvHost}:${store.tvPort}"
-    private fun builder(url: String) = Request.Builder().url(url).header("X-Token", store.tvToken ?: "")
+    private fun base() = fixed?.let { "http://${it.host}:${it.port}" } ?: "http://${store.tvHost}:${store.tvPort}"
+    private fun builder(url: String) = Request.Builder().url(url).header("X-Token", fixed?.token ?: store.tvToken ?: "")
 
     private fun check(resp: okhttp3.Response): JSONObject {
         val o = runCatching { JSONObject(resp.body?.string() ?: "{}") }.getOrDefault(JSONObject())

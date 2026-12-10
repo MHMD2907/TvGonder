@@ -1,4 +1,5 @@
-// v0.57 – 2026-12-10: gönderim kuyruğu: TV kapalıyken gönderilen dosyalar telefonda bekler, TV açılınca kendiliğinden gider (uygulama kapalıyken de)
+// v0.58 – 2026-12-10: her dosya gönderildiği anda seçili olan TV'ye gider (sonradan başka TV seçilse de)
+// önceki: v0.57 – gönderim kuyruğu: TV kapalıyken gönderilen dosyalar telefonda bekler, TV açılınca kendiliğinden gider (uygulama kapalıyken de)
 package com.onur.tvgonder
 
 import android.content.Context
@@ -26,7 +27,7 @@ import java.util.concurrent.TimeUnit
  * TV açılınca sırayla gönderilir ve kopya silinir. Uygulama kapalıyken de WorkManager ile denenir.
  */
 object SendQueue {
-    data class Item(val id: String, val name: String, val path: String, val folder: String, val withDate: Boolean, val at: Long)
+    data class Item(val id: String, val name: String, val path: String, val folder: String, val withDate: Boolean, val at: Long, val tk: String = "", val tn: String = "")
 
     /** Bekleyen dosya sayısı (ekranda gösterilir). */
     val count = MutableStateFlow(0)
@@ -41,13 +42,13 @@ object SendQueue {
         val a = JSONArray(prefs(c).getString("items", "[]"))
         (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
-            Item(o.getString("id"), o.getString("name"), o.getString("path"), o.getString("folder"), o.optBoolean("withDate", true), o.optLong("at"))
+            Item(o.getString("id"), o.getString("name"), o.getString("path"), o.getString("folder"), o.optBoolean("withDate", true), o.optLong("at"), o.optString("tk"), o.optString("tn"))
         }.filter { File(it.path).exists() }
     }.getOrDefault(emptyList())
 
     private fun save(c: Context, items: List<Item>) {
         val a = JSONArray()
-        items.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("path", it.path).put("folder", it.folder).put("withDate", it.withDate).put("at", it.at)) }
+        items.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("path", it.path).put("folder", it.folder).put("withDate", it.withDate).put("at", it.at).put("tk", it.tk).put("tn", it.tn)) }
         prefs(c).edit().putString("items", a.toString()).apply()
         count.value = items.size
     }
@@ -61,7 +62,8 @@ object SendQueue {
         val safe = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "dosya" }
         val f = File(d, safe)
         (c.contentResolver.openInputStream(uri) ?: error("Dosya okunamadı")).use { i -> f.outputStream().use { o -> i.copyTo(o) } }
-        val items = list(c) + Item(id, safe, f.absolutePath, folder, withDate, System.currentTimeMillis())
+        val st = Store(c)
+        val items = list(c) + Item(id, safe, f.absolutePath, folder, withDate, System.currentTimeMillis(), st.tvToken ?: "", st.tvName)
         save(c, items)
         schedule(c)
         return id
@@ -80,16 +82,20 @@ object SendQueue {
      */
     suspend fun flush(c: Context): Int = lock.withLock {
         val store = Store(c)
-        if (store.tvToken == null) return list(c).size
-        val client = TvClient(store)
+        val targets = store.targets()
+        val failed = mutableSetOf<String>() // bu turda ulaşılamayan TV'ler
         val done = mutableSetOf<String>()
         try {
             for (it in list(c)) {
+                // Dosya, gönderildiği anda seçili olan TV'ye gider; o TV artık listede yoksa seçili TV'ye.
+                val t = targets.firstOrNull { x -> it.tk.isNotEmpty() && x.token == it.tk }
+                    ?: targets.firstOrNull { x -> x.token == store.tvToken } ?: continue
+                if (t.token in failed) continue
                 val f = File(it.path)
-                val r = runCatching { client.upload(c, Uri.fromFile(f), it.folder, it.withDate) }
-                if (r.isFailure) break
+                val r = runCatching { TvClient(store, t).upload(c, Uri.fromFile(f), it.folder, it.withDate) }
+                if (r.isFailure) { failed += t.token; continue }
                 done += it.id
-                store.addHistory(Sent("file", it.name, Uri.fromFile(f).toString(), store.tvName, System.currentTimeMillis()))
+                store.addHistory(Sent("file", it.name, Uri.fromFile(f).toString(), t.name, System.currentTimeMillis()))
                 File(dir(c), it.id).deleteRecursively()
                 save(c, list(c).filter { x -> x.id != it.id })
             }

@@ -1,4 +1,4 @@
-// v0.57 – 2026-12-10: kılavuz: gönderim kuyruğu; kimlik yan yana/alt alta, çift taraflı; sarma, otomatik sıradaki; imleç hızı; canlı yazı; kurulum kontrolü
+// v0.58 – 2026-12-10: kılavuz: birden fazla TV'de kuyruk ve ayrı ayrı güncelleme
 package com.onur.tvgonder.ui
 
 import androidx.compose.foundation.background
@@ -66,6 +66,7 @@ object GuideText {
             "2. Kaydedilecek yer → Değiştir ile TV'de klasör seç ya da yeni klasör aç.",
             "• Büyük dosya gönderirken telefon uyumaz; gönderim yarıda kalmaz.",
             "• TV kapalıysa / beklemedeyse: dosya \"⏳ TV açılınca gidecek\" diye sıraya alınır. TV açılınca kendiliğinden gönderilir (TV Gönder kapalıyken de). \"Sırada bekleyen\" bölümünde Şimdi dene / Sırayı temizle var.",
+            "• Birden fazla TV/tablet varsa: dosya, gönderdiğin anda üstte seçili olan cihaza gider. Sonradan başka cihaz seçsen de sıradaki dosya kendi cihazını bekler.",
             "• TV'de dosyayı almak için TV Gönder'i açmak gerekmez; TV açılınca arka planda hazırdır.",
             "• TV'de yeni dosya gelince \"Aç\" kartı çıkar. Sonra Dosyalarım'dan da açılır.",
         ),
@@ -152,6 +153,7 @@ object GuideText {
         "🔄 Güncelleme" to listOf(
             "1. Yeni APK'yı telefona kur (eskisinin üzerine; ayarlar silinmez).",
             "2. Telefonda ⋮ → \"… uygulamasını güncelle\" → TV'de Yükle.",
+            "• Her cihaz ayrı güncellenir: üstten TV'yi / tableti seç → telefonda \"uygulama eski, Güncelle\" çıkar → bas → o cihazda Yükle. Sonra diğerini seç, aynısını yap. Hepsine aynı (telefondaki) sürüm gider.",
             "3. TV'de \"Fare eklentisi güncellensin mi?\" çıkarsa Güncelle → Yükle. Sonra Kurulum kontrolü ✓ mi bak.",
         ),
         "🛠️ Sorun giderme" to listOf(

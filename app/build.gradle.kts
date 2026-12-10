@@ -1,4 +1,4 @@
-// v0.57 – 2026-12-10: sürüm 0.57 (gönderim kuyruğu: TV kapalıyken dosyalar bekler, TV açılınca gider; WorkManager)
+// v0.58 – 2026-12-10: sürüm 0.58 (kuyruk dosyayı seçilen TV'ye götürür)
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,8 +12,8 @@ android {
         applicationId = "com.onur.tvgonder"
         minSdk = 24
         targetSdk = 34
-        versionCode = 59
-        versionName = "0.57"
+        versionCode = 60
+        versionName = "0.58"
     }
     signingConfigs {
         getByName("debug") {
