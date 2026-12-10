@@ -1,4 +1,4 @@
-// v0.55 – 2026-11-27: kılavuz: kimlik tarama tek kağıt, çift taraflı ve sayfa başına 2/4/6; sarma, otomatik sıradaki; kurulum kontrolü
+// v0.57 – 2026-12-10: kılavuz: gönderim kuyruğu; kimlik yan yana/alt alta, çift taraflı; sarma, otomatik sıradaki; imleç hızı; canlı yazı; kurulum kontrolü
 package com.onur.tvgonder.ui
 
 import androidx.compose.foundation.background
@@ -37,6 +37,16 @@ import androidx.compose.ui.window.DialogProperties
 /** Kılavuz metni: (başlık, satırlar). "• " madde, "1." adım, ":" ile biten satır ara başlık. */
 object GuideText {
     val sections: List<Pair<String, List<String>>> = listOf(
+        "🆕 Son eklenenler (v0.51 – v0.57)" to listOf(
+            "• Gönderim kuyruğu: TV kapalıyken gönderilen dosyalar sırada bekler, TV açılınca kendiliğinden gider.",
+            "• Kimlik yazdırma: \"🪪 Kimlik / kart tara\" ile ön + arka tek kağıda, gerçek boyutta; alt alta ya da yan yana.",
+            "• Çift taraflı yazdırma ve sayfa başına 2 / 4 / 6.",
+            "• Video: ⏪ ⏩ ile ileri/geri sarma, ⏭ video bitince sıradakine otomatik geçme.",
+            "• Fare: 🐢—🐇 imleç hızı ayarı; tıklama düğmelere doğrudan basar; TV Gönder kapalıyken de çalışır.",
+            "• TV ekranını gör: TV'den onay beklemeden başlar; sağda ⏯ ⏪ ⏩ OK tuşları.",
+            "• TV'ye yazı: TV \"Mobil cihazınızdaki klavyeyi kullanın\" deyince telefonda klavye açılır, yazdıkça TV'de görünür (Türkçe dahil).",
+            "• Sorun bildirmek için: Fare / Kumanda → \"🔍 Ekran yapısını gönder\".",
+        ),
         "⭐ İlk kurulum (bir kez, 5 dakika)" to listOf(
             "Telefona ve TV'ye aynı TV Gönder uygulaması kurulur. TV'ye ayrıca küçük \"TV Gönder Fare\" eklentisi kurulur (TV Gönder'in içinde gelir).",
             "1. Telefona TvGonder APK'yı kur.",
@@ -55,6 +65,8 @@ object GuideText {
             "1. Fotoğraf / Video, Müzik, Belge / Diğer ya da Klasör (toplu) → seç → gider.",
             "2. Kaydedilecek yer → Değiştir ile TV'de klasör seç ya da yeni klasör aç.",
             "• Büyük dosya gönderirken telefon uyumaz; gönderim yarıda kalmaz.",
+            "• TV kapalıysa / beklemedeyse: dosya \"⏳ TV açılınca gidecek\" diye sıraya alınır. TV açılınca kendiliğinden gönderilir (TV Gönder kapalıyken de). \"Sırada bekleyen\" bölümünde Şimdi dene / Sırayı temizle var.",
+            "• TV'de dosyayı almak için TV Gönder'i açmak gerekmez; TV açılınca arka planda hazırdır.",
             "• TV'de yeni dosya gelince \"Aç\" kartı çıkar. Sonra Dosyalarım'dan da açılır.",
         ),
         "🖱️ Telefonla fare ve kumanda" to listOf(

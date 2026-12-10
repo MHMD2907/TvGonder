@@ -1,4 +1,4 @@
-// v0.56 – 2026-12-10: sürüm 0.56 (kimlik yan yana, kimlik tara düğmesi düzeltmesi)
+// v0.57 – 2026-12-10: sürüm 0.57 (gönderim kuyruğu: TV kapalıyken dosyalar bekler, TV açılınca gider; WorkManager)
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,8 +12,8 @@ android {
         applicationId = "com.onur.tvgonder"
         minSdk = 24
         targetSdk = 34
-        versionCode = 58
-        versionName = "0.56"
+        versionCode = 59
+        versionName = "0.57"
     }
     signingConfigs {
         getByName("debug") {
@@ -59,6 +59,7 @@ dependencies {
     implementation("androidx.media3:media3-session:1.4.1")
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }

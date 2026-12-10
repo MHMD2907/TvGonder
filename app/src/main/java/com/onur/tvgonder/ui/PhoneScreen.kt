@@ -1,4 +1,4 @@
-// v0.50 – 2026-11-11: ana ekranda Kılavuz ve kurulum kontrolü kartı; uygun sürüm yoksa yansıtma önerisi; TV ile uyum kontrolü; uygulama gönderme
+// v0.57 – 2026-12-10: gönderim kuyruğu (TV kapalıyken dosyalar sıraya alınır, TV açılınca kendiliğinden gider); kılavuz kartı; uygulama gönderme
 package com.onur.tvgonder.ui
 
 import android.content.ClipboardManager
@@ -238,9 +238,11 @@ private fun copyText(ctx: Context, text: String) {
 private fun appVersion(ctx: Context): String =
     runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
 
-private enum class TState { Waiting, Sending, Done, Failed }
+private enum class TState { Waiting, Sending, Done, Failed, Queued }
 
 private class Transfer(val name: String) {
+    /** Kuyruğa alındıysa kuyruk kimliği. */
+    var qid by mutableStateOf<String?>(null)
     var progress by mutableFloatStateOf(0f)
     var state by mutableStateOf(TState.Waiting)
     var error by mutableStateOf<String?>(null)
@@ -495,7 +497,13 @@ private fun SendUi(
                     t.progress = 1f; t.state = TState.Done; online = true
                     store.addHistory(Sent("file", t.name, u.toString(), store.tvName, System.currentTimeMillis()))
                 } else {
-                    t.state = TState.Failed; t.error = friendly(r.exceptionOrNull())
+                    val e = r.exceptionOrNull()
+                    // TV'ye ulaşılamadı (kapalı / beklemede / Wi‑Fi yok): kuyruğa al, TV açılınca kendiliğinden gider
+                    val qid = if (e is IOException) withContext(Dispatchers.IO) {
+                        runCatching { com.onur.tvgonder.SendQueue.add(ctx, u, dir, t.name, withDate) }.getOrNull()
+                    } else null
+                    if (qid != null) { t.qid = qid; t.state = TState.Queued; t.error = null; online = false }
+                    else { t.state = TState.Failed; t.error = friendly(e) }
                 }
             }
             } finally {
@@ -503,7 +511,9 @@ private fun SendUi(
                 runCatching { if (wifiLock?.isHeld == true) wifiLock.release() }
             }
             val done = items.count { it.first.state == TState.Done }
-            if (items.size > 1) msg = Msg("$done / ${items.size} dosya gönderildi.", done < items.size)
+            val queued = items.count { it.first.state == TState.Queued }
+            if (queued > 0) msg = Msg("TV'ye şu an ulaşılamıyor: $queued dosya sıraya alındı, TV açılınca kendiliğinden gönderilecek.", false)
+            else if (items.size > 1) msg = Msg("$done / ${items.size} dosya gönderildi.", done < items.size)
         }
     }
 
@@ -930,6 +940,40 @@ private fun SendUi(
             }
         }
 
+        // Gönderim kuyruğu: TV açılınca kendiliğinden gönderilir
+        val qCount by com.onur.tvgonder.SendQueue.count.collectAsState()
+        val qSent by com.onur.tvgonder.SendQueue.sent.collectAsState()
+        LaunchedEffect(qSent) { transfers.forEach { t -> if (t.qid != null && t.qid in qSent) { t.state = TState.Done; t.progress = 1f } } }
+        LaunchedEffect(Unit) {
+            com.onur.tvgonder.SendQueue.refresh(ctx)
+            com.onur.tvgonder.SendQueue.schedule(ctx)
+            while (true) {
+                if (com.onur.tvgonder.SendQueue.count.value > 0)
+                    withContext(Dispatchers.IO) { runCatching { com.onur.tvgonder.SendQueue.flush(ctx) } }
+                kotlinx.coroutines.delay(15_000)
+            }
+        }
+        if (qCount > 0) {
+            Section("Sırada bekleyen") {
+                Text(
+                    "⏳ $qCount dosya TV açılınca kendiliğinden gönderilecek (uygulama kapalıyken de).",
+                    style = MaterialTheme.typography.bodyMedium, color = TextMain,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = {
+                        scope.launch {
+                            val left = withContext(Dispatchers.IO) { com.onur.tvgonder.SendQueue.flush(ctx) }
+                            msg = if (left == 0) Msg("Sıradaki dosyalar gönderildi ✓", false) else Msg("TV'ye hâlâ ulaşılamıyor; TV açılınca gidecek.", true)
+                        }
+                    }) { Text("Şimdi dene") }
+                    TextButton(onClick = {
+                        com.onur.tvgonder.SendQueue.clear(ctx)
+                        transfers.filter { it.state == TState.Queued }.forEach { it.state = TState.Failed; it.error = "Sıradan çıkarıldı." }
+                    }) { Text("Sırayı temizle", color = Danger) }
+                }
+            }
+        }
+
         // Gönderimler
         if (transfers.isNotEmpty()) {
             Section("Gönderimler") {
@@ -1198,6 +1242,7 @@ private fun TransferRow(t: Transfer) {
         TState.Sending -> "%${(t.progress * 100).toInt()}" to Accent
         TState.Done -> "Gönderildi ✓" to Accent
         TState.Failed -> "Gönderilemedi" to Danger
+        TState.Queued -> "⏳ TV açılınca gidecek" to TextMuted
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
