@@ -95,7 +95,6 @@ object SendQueue {
             }
         } finally {
             if (done.isNotEmpty()) sent.value = sent.value + done
-            runCatching { client.close() }
         }
         val left = list(c).size
         count.value = left
