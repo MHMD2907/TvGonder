@@ -1,4 +1,4 @@
-// v0.60 – 2026-12-10: yeniden eşleşince telefonda verilen cihaz adı korunur; önceki v0.58: belirli bir alıcıya gönderebilir (kuyruk, dosyayı seçilen TV'ye götürür)
+// v0.61 – 2026-12-10: setName (cihaz adını TV'ye kaydeder); v0.60: yeniden eşleşince telefonda verilen cihaz adı korunur; önceki v0.58: belirli bir alıcıya gönderebilir (kuyruk, dosyayı seçilen TV'ye götürür)
 // önceki: v0.54 – 2026-11-19: ileri/geri sarma, otomatik sıradaki ve ekran yapısı komutları Fare eklentisine gider (önceden yanlış uygulamaya gidiyordu); Fare dökümü
 package com.onur.tvgonder
 
@@ -158,6 +158,12 @@ class TvClient(private val store: Store, private val fixed: Target? = null) {
         store.tvHost = h
         store.addTarget(Target(store.tvName, h, port, token, wantId))
         return true
+    }
+
+    /** Cihaza verilen ismi TV'ye kaydeder; böylece diğer telefonlarda da aynı isim görünür. */
+    fun setName(name: String) {
+        val body = JSONObject().put("name", name).toString().toRequestBody(jsonType)
+        http.newCall(builder("${base()}/name").post(body).build()).execute().use { check(it) }
     }
 
     /** TV'deki uygulamanın sürüm kodu; eski sürümlerde 0 döner. */

@@ -1,4 +1,4 @@
-// v0.60 – 2026-12-10: sürüm 0.60 (cihazlara isim verme)
+// v0.61 – 2026-12-10: sürüm 0.61 (cihaz adı TV'de saklanır, bütün telefonlarda aynı görünür)
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,8 +12,8 @@ android {
         applicationId = "com.onur.tvgonder"
         minSdk = 24
         targetSdk = 34
-        versionCode = 62
-        versionName = "0.60"
+        versionCode = 63
+        versionName = "0.61"
     }
     signingConfigs {
         getByName("debug") {

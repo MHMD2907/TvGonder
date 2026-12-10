@@ -1,4 +1,5 @@
-// v0.54 – 2026-11-19: /fare/dump (ekran yapısı dökümü, destek için); Fare durumu; başka uygulama öndeyken TV ekranı isteği; uyum bilgisi
+// v0.61 – 2026-12-10: cihaz adı TV'de saklanır (/name), /ping ve eşleşmede bildirilir
+// önceki: v0.54 – 2026-11-19: /fare/dump (ekran yapısı dökümü, destek için); Fare durumu; başka uygulama öndeyken TV ekranı isteği; uyum bilgisi
 package com.onur.tvgonder
 
 import android.content.Context
@@ -33,7 +34,7 @@ class ReceiverServer(
     private fun route(s: IHTTPSession): Response {
         val path = s.uri
         if (path == "/ping") return json(
-            200, JSONObject().put("app", "tvgonder").put("name", Build.MODEL).put("version", appVersionCode(ctx)).put("storage", store.treeUri != null).put("id", store.receiverId)
+            200, JSONObject().put("app", "tvgonder").put("name", Build.MODEL).put("label", store.label).put("version", appVersionCode(ctx)).put("storage", store.treeUri != null).put("id", store.receiverId)
                 .put("abis", Build.SUPPORTED_ABIS.joinToString(",")).put("sdk", Build.VERSION.SDK_INT)
                 .put("fare", Apps.fareAlive(ctx)).put("fareInstalled", Apps.fareVersion(ctx) >= 0),
         )
@@ -65,6 +66,10 @@ class ReceiverServer(
             path == "/mkdir" && s.method == Method.POST -> mkdir(s)
             path == "/upload" && s.method == Method.POST -> upload(s)
             path == "/link" && s.method == Method.POST -> link(s)
+            path == "/name" && s.method == Method.POST -> {
+                store.label = JSONObject(readBody(s)).optString("name").trim().take(30)
+                json(200, JSONObject().put("ok", true))
+            }
             path == "/update" && s.method == Method.POST -> update(s)
             path == "/files" && s.method == Method.GET -> files(s)
             path == "/download" && s.method == Method.GET -> download(s)
@@ -166,7 +171,7 @@ class ReceiverServer(
         store.addDevice(token, name)
         Hub.devices.value = store.devices()
         Hub.pairingCode.value = null
-        return json(200, JSONObject().put("token", token).put("tvName", Build.MODEL).put("id", store.receiverId))
+        return json(200, JSONObject().put("token", token).put("tvName", store.label.ifBlank { Build.MODEL }).put("id", store.receiverId))
     }
 
     private val noStorage get() = json(409, JSONObject().put("error", "TV'de kayıt yeri seçilmemiş. TV'de \"USB belleği seç\"e bas."))

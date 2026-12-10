@@ -1,4 +1,4 @@
-// v0.60 – 2026-12-10: seçili cihaza isim verme (renameCurrent); yeniden eşleşince verilen isim korunur
+// v0.61 – 2026-12-10: cihaz adı TV'de de saklanır (label) → bütün telefonlarda aynı isim; önceki v0.60: isim verme
 // önceki: v0.24 – 2026-10-19: kayıt klasörü her cihaz için ayrı; çoklu hedef, geçmiş, video konumu, döndürme
 package com.onur.tvgonder
 
@@ -131,6 +131,15 @@ class Store(ctx: Context) {
     }
 
     fun addTarget(t: Target) = saveTargets(targets().filter { it.token != t.token && it.host != t.host } + t)
+
+    /** TV/tablet tarafı: telefonlardan verilen isim (boşsa model adı kullanılır). */
+    var label: String
+        get() = p.getString("label", "") ?: ""
+        set(v) { p.edit().putString("label", v).apply() }
+
+    /** Telefon tarafı: bu cihaza verilen isim TV'ye henüz iletilemediyse true. */
+    fun nameDirty(token: String) = p.getBoolean("nameDirty_$token", false)
+    fun setNameDirty(token: String, v: Boolean) { p.edit().putBoolean("nameDirty_$token", v).apply() }
 
     /** Seçili cihaza telefonda görünecek isim verir (sıradaki dosyaların etiketi de güncellenir). */
     fun renameCurrent(c: Context, name: String) {

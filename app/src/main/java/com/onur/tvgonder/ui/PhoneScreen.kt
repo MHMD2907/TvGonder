@@ -1,4 +1,4 @@
-// v0.60 – 2026-12-10: ⋮ → Cihazın adını değiştir (TV1, Salon, Mutfak…); önceki v0.59: Sırada bekleyen: her dosya hangi TV'ye gidecek gösterilir (b.jpg → TV1), tek tek çıkarılabilir
+// v0.61 – 2026-12-10: cihaz adı TV'ye de kaydedilir, diğer telefonlar aynı ismi görür; v0.60: ⋮ → Cihazın adını değiştir; önceki v0.59: Sırada bekleyen: her dosya hangi TV'ye gidecek gösterilir (b.jpg → TV1), tek tek çıkarılabilir
 package com.onur.tvgonder.ui
 
 import android.content.ClipboardManager
@@ -632,6 +632,14 @@ private fun SendUi(
                 store.tvId = id
                 store.tvToken?.let { tok -> store.addTarget(Target(store.tvName, store.tvHost ?: "", store.tvPort, tok, id)) }
             }
+            // Cihaz adı: bu telefonda verilen isim TV'ye iletilmediyse ilet; değilse TV'deki ismi al (diğer telefondan verilmiş olabilir)
+            if (info != null) {
+                val tok = store.tvToken ?: ""
+                if (store.nameDirty(tok)) {
+                    val n = store.tvName
+                    if (withContext(Dispatchers.IO) { runCatching { client.setName(n) }.isSuccess }) store.setNameDirty(tok, false)
+                } else info.optString("label").takeIf { it.isNotBlank() && it != store.tvName }?.let { store.renameCurrent(ctx, it); nameVer++ }
+            }
             online = info != null
             tvVer = info?.optLong("version", 0L)
             tvStorage = info?.optBoolean("storage", true) ?: true
@@ -749,14 +757,23 @@ private fun SendUi(
                 title = { Text("Cihazın adı") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Bu isim sadece bu telefonda görünür (ör. Salon TV, Mutfak, Tablet).", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+                        Text("Bu isim TV'ye de kaydedilir; o cihazı kullanan bütün telefonlarda görünür (ör. Salon TV, Mutfak, Tablet).", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
                         OutlinedTextField(newName, { newName = it.take(30) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     }
                 },
                 confirmButton = {
                     Button(onClick = {
                         store.renameCurrent(ctx, newName); renaming = false; nameVer++
-                        msg = Msg("Cihazın adı: ${store.tvName}", false)
+                        val n = store.tvName; val tok = store.tvToken ?: ""
+                        store.setNameDirty(tok, true)
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) { runCatching { client.setName(n) }.isSuccess }
+                            if (ok) store.setNameDirty(tok, false)
+                            msg = Msg(
+                                if (ok) "Cihazın adı: $n (diğer telefonlarda da böyle görünür)"
+                                else "Cihazın adı: $n. TV açılınca/güncellenince ona da kaydedilecek.", false,
+                            )
+                        }
                     }, enabled = newName.isNotBlank(), shape = RoundedCornerShape(14.dp)) { Text("Kaydet") }
                 },
                 dismissButton = { TextButton(onClick = { renaming = false }) { Text("Vazgeç") } },

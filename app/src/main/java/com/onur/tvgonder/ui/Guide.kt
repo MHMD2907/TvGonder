@@ -1,4 +1,4 @@
-// v0.60 – 2026-12-10: kılavuz: cihaza isim verme; önceki v0.59: kılavuz: sırada her dosyanın hangi TV'ye gideceği görünür
+// v0.61 – 2026-12-10: kılavuz: isim bütün telefonlarda aynı; v0.60: cihaza isim verme; önceki v0.59: kılavuz: sırada her dosyanın hangi TV'ye gideceği görünür
 package com.onur.tvgonder.ui
 
 import androidx.compose.foundation.background
@@ -67,7 +67,7 @@ object GuideText {
             "• Büyük dosya gönderirken telefon uyumaz; gönderim yarıda kalmaz.",
             "• TV kapalıysa / beklemedeyse: dosya \"⏳ TV açılınca gidecek\" diye sıraya alınır. TV açılınca kendiliğinden gönderilir (TV Gönder kapalıyken de). \"Sırada bekleyen\" bölümünde Şimdi dene / Sırayı temizle var.",
             "• Birden fazla TV/tablet varsa: dosya, gönderdiğin anda üstte seçili olan cihaza gider. Sonradan başka cihaz seçsen de sıradaki dosya kendi cihazını bekler. \"Sırada bekleyen\" bölümünde her dosyanın yanında hangi cihaza gideceği yazar (b.jpg → 📺 TV1); ✕ ile tek tek çıkarabilirsin.",
-            "• Cihaza isim ver: üstten cihazı seç → ⋮ → ✏️ Cihazın adını değiştir (ör. Salon TV, Mutfak). Aynı model iki TV'yi böyle ayırırsın; isim sadece telefonda görünür.",
+            "• Cihaza isim ver: üstten cihazı seç → ⋮ → ✏️ Cihazın adını değiştir (ör. Salon TV, Mutfak). Aynı model iki TV'yi böyle ayırırsın. İsim TV'ye de kaydedilir; o TV'yi kullanan diğer telefonlarda da aynı isim görünür.",
             "• TV'de dosyayı almak için TV Gönder'i açmak gerekmez; TV açılınca arka planda hazırdır.",
             "• TV'de yeni dosya gelince \"Aç\" kartı çıkar. Sonra Dosyalarım'dan da açılır.",
         ),
