@@ -1,4 +1,4 @@
-// v0.58 – 2026-12-10: belirli bir alıcıya gönderebilir (kuyruk, dosyayı seçilen TV'ye götürür)
+// v0.60 – 2026-12-10: yeniden eşleşince telefonda verilen cihaz adı korunur; önceki v0.58: belirli bir alıcıya gönderebilir (kuyruk, dosyayı seçilen TV'ye götürür)
 // önceki: v0.54 – 2026-11-19: ileri/geri sarma, otomatik sıradaki ve ekran yapısı komutları Fare eklentisine gider (önceden yanlış uygulamaya gidiyordu); Fare dökümü
 package com.onur.tvgonder
 
@@ -104,8 +104,9 @@ class TvClient(private val store: Store, private val fixed: Target? = null) {
             store.tvHost = host
             store.tvPort = port
             store.tvToken = o.getString("token")
-            store.tvName = o.optString("tvName", "TV")
             store.tvId = o.optString("id")
+            // Daha önce bu cihaza telefonda isim verildiyse onu koru
+            store.tvName = store.targets().firstOrNull { it.id.isNotEmpty() && it.id == store.tvId }?.name ?: o.optString("tvName", "TV")
             store.addTarget(Target(store.tvName, host, port, store.tvToken!!, store.tvId))
         }
     }

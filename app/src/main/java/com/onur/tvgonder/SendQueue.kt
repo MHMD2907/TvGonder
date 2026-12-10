@@ -1,4 +1,4 @@
-// v0.59 – 2026-12-10: tek dosyayı sıradan çıkarma; önceki v0.58: her dosya gönderildiği anda seçili olan TV'ye gider (sonradan başka TV seçilse de)
+// v0.60 – 2026-12-10: cihaz adı değişince sıradaki etiketler güncellenir; önceki v0.59: tek dosyayı sıradan çıkarma; önceki v0.58: her dosya gönderildiği anda seçili olan TV'ye gider (sonradan başka TV seçilse de)
 // önceki: v0.57 – gönderim kuyruğu: TV kapalıyken gönderilen dosyalar telefonda bekler, TV açılınca kendiliğinden gider (uygulama kapalıyken de)
 package com.onur.tvgonder
 
@@ -67,6 +67,12 @@ object SendQueue {
         save(c, items)
         schedule(c)
         return id
+    }
+
+    /** Cihaza yeni isim verilince sıradaki dosyaların etiketini günceller. */
+    fun rename(c: Context, token: String, name: String) {
+        save(c, list(c).map { if (it.tk == token) it.copy(tn = name) else it })
+        count.value = list(c).size; sent.value = sent.value + "rename-${System.nanoTime()}"
     }
 
     /** Tek dosyayı sıradan çıkarır. */

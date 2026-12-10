@@ -1,4 +1,5 @@
-// v0.24 – 2026-10-19: kayıt klasörü her cihaz için ayrı; çoklu hedef, geçmiş, video konumu, döndürme
+// v0.60 – 2026-12-10: seçili cihaza isim verme (renameCurrent); yeniden eşleşince verilen isim korunur
+// önceki: v0.24 – 2026-10-19: kayıt klasörü her cihaz için ayrı; çoklu hedef, geçmiş, video konumu, döndürme
 package com.onur.tvgonder
 
 import android.content.Context
@@ -130,6 +131,15 @@ class Store(ctx: Context) {
     }
 
     fun addTarget(t: Target) = saveTargets(targets().filter { it.token != t.token && it.host != t.host } + t)
+
+    /** Seçili cihaza telefonda görünecek isim verir (sıradaki dosyaların etiketi de güncellenir). */
+    fun renameCurrent(c: Context, name: String) {
+        val n = name.trim().take(30).ifBlank { return }
+        val tok = tvToken ?: return
+        tvName = n
+        saveTargets(targets().map { if (it.token == tok) it.copy(name = n) else it })
+        SendQueue.rename(c, tok, n)
+    }
 
     fun selectTarget(t: Target) { tvHost = t.host; tvPort = t.port; tvToken = t.token; tvName = t.name; tvId = t.id }
 

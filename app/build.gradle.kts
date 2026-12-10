@@ -1,4 +1,4 @@
-// v0.59 – 2026-12-10: sürüm 0.59 (sırada her dosyanın gideceği TV görünür)
+// v0.60 – 2026-12-10: sürüm 0.60 (cihazlara isim verme)
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,8 +12,8 @@ android {
         applicationId = "com.onur.tvgonder"
         minSdk = 24
         targetSdk = 34
-        versionCode = 61
-        versionName = "0.59"
+        versionCode = 62
+        versionName = "0.60"
     }
     signingConfigs {
         getByName("debug") {

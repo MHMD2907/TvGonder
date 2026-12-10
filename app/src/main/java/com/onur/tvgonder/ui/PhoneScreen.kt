@@ -1,4 +1,4 @@
-// v0.59 – 2026-12-10: Sırada bekleyen: her dosya hangi TV'ye gidecek gösterilir (b.jpg → TV1), tek tek çıkarılabilir
+// v0.60 – 2026-12-10: ⋮ → Cihazın adını değiştir (TV1, Salon, Mutfak…); önceki v0.59: Sırada bekleyen: her dosya hangi TV'ye gidecek gösterilir (b.jpg → TV1), tek tek çıkarılabilir
 package com.onur.tvgonder.ui
 
 import android.content.ClipboardManager
@@ -404,6 +404,8 @@ private fun SendUi(
     var folder by remember { mutableStateOf(store.lastFolder) }
     var showFolders by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var nameVer by remember { mutableIntStateOf(0) }
     var msg by remember { mutableStateOf<Msg?>(null) }
     val transfers = remember { mutableStateListOf<Transfer>() }
     var scanned by remember { mutableStateOf<String?>(null) }
@@ -702,7 +704,7 @@ private fun SendUi(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    if (paired) store.tvName else "TV Gönder",
+                    if (paired) store.tvName.also { nameVer } else "TV Gönder",
                     style = MaterialTheme.typography.headlineMedium, color = TextMain,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -718,6 +720,7 @@ private fun SendUi(
                         store.targets().filter { it.token != store.tvToken }.forEach { t ->
                             DropdownMenuItem(text = { Text("📺  ${t.name} cihazına geç") }, onClick = { menu = false; onSwitch(t) })
                         }
+                        DropdownMenuItem(text = { Text("✏️  Cihazın adını değiştir") }, onClick = { menu = false; renaming = true })
                         DropdownMenuItem(text = { Text("Yeni cihaz ekle (TV / tablet)") }, onClick = { menu = false; onPair() })
                         DropdownMenuItem(text = { Text("${store.tvName} uygulamasını güncelle") }, onClick = { menu = false; updateTv() })
                         if (paired) DropdownMenuItem(text = { Text("Fare eklentisini ${store.tvName}'ye gönder") }, onClick = { menu = false; updateTv(fare = true) })
@@ -739,7 +742,27 @@ private fun SendUi(
                 }
             }
         }
-        val targets = remember(paired) { store.targets() }
+        if (renaming) {
+            var newName by remember { mutableStateOf(store.tvName) }
+            AlertDialog(
+                onDismissRequest = { renaming = false },
+                title = { Text("Cihazın adı") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Bu isim sadece bu telefonda görünür (ör. Salon TV, Mutfak, Tablet).", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+                        OutlinedTextField(newName, { newName = it.take(30) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        store.renameCurrent(ctx, newName); renaming = false; nameVer++
+                        msg = Msg("Cihazın adı: ${store.tvName}", false)
+                    }, enabled = newName.isNotBlank(), shape = RoundedCornerShape(14.dp)) { Text("Kaydet") }
+                },
+                dismissButton = { TextButton(onClick = { renaming = false }) { Text("Vazgeç") } },
+            )
+        }
+        val targets = remember(paired, nameVer) { store.targets() }
         if (paired && targets.size > 1) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Nereye gönderilsin?", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
