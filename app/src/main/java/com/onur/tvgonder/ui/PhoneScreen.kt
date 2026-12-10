@@ -1,4 +1,4 @@
-// v0.57 – 2026-12-10: gönderim kuyruğu (TV kapalıyken dosyalar sıraya alınır, TV açılınca kendiliğinden gider); kılavuz kartı; uygulama gönderme
+// v0.59 – 2026-12-10: Sırada bekleyen: her dosya hangi TV'ye gidecek gösterilir (b.jpg → TV1), tek tek çıkarılabilir
 package com.onur.tvgonder.ui
 
 import android.content.ClipboardManager
@@ -243,6 +243,8 @@ private enum class TState { Waiting, Sending, Done, Failed, Queued }
 private class Transfer(val name: String) {
     /** Kuyruğa alındıysa kuyruk kimliği. */
     var qid by mutableStateOf<String?>(null)
+    /** Kuyruktaysa hangi cihaza gidecek. */
+    var tv by mutableStateOf("")
     var progress by mutableFloatStateOf(0f)
     var state by mutableStateOf(TState.Waiting)
     var error by mutableStateOf<String?>(null)
@@ -502,7 +504,7 @@ private fun SendUi(
                     val qid = if (e is IOException) withContext(Dispatchers.IO) {
                         runCatching { com.onur.tvgonder.SendQueue.add(ctx, u, dir, t.name, withDate) }.getOrNull()
                     } else null
-                    if (qid != null) { t.qid = qid; t.state = TState.Queued; t.error = null; online = false }
+                    if (qid != null) { t.qid = qid; t.tv = store.tvName; t.state = TState.Queued; t.error = null; online = false }
                     else { t.state = TState.Failed; t.error = friendly(e) }
                 }
             }
@@ -956,9 +958,23 @@ private fun SendUi(
         if (qCount > 0) {
             Section("Sırada bekleyen") {
                 Text(
-                    "⏳ $qCount dosya TV açılınca kendiliğinden gönderilecek (uygulama kapalıyken de).",
+                    "⏳ $qCount dosya, kendi cihazı açılınca kendiliğinden gönderilecek (uygulama kapalıyken de).",
                     style = MaterialTheme.typography.bodyMedium, color = TextMain,
                 )
+                val qItems = remember(qCount, qSent) { com.onur.tvgonder.SendQueue.list(ctx) }
+                qItems.forEach { q ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "📄 ${q.name}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                            color = TextMain, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Text("→ 📺 ${q.tn.ifBlank { "TV" }}", style = MaterialTheme.typography.labelLarge, color = Accent)
+                        TextButton(onClick = {
+                            com.onur.tvgonder.SendQueue.remove(ctx, q.id)
+                            transfers.filter { it.qid == q.id }.forEach { it.state = TState.Failed; it.error = "Sıradan çıkarıldı." }
+                        }) { Text("✕", color = Danger) }
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = {
                         scope.launch {
@@ -1242,7 +1258,7 @@ private fun TransferRow(t: Transfer) {
         TState.Sending -> "%${(t.progress * 100).toInt()}" to Accent
         TState.Done -> "Gönderildi ✓" to Accent
         TState.Failed -> "Gönderilemedi" to Danger
-        TState.Queued -> "⏳ TV açılınca gidecek" to TextMuted
+        TState.Queued -> "⏳ ${t.tv.ifBlank { "TV" }} açılınca" to TextMuted
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -1,4 +1,4 @@
-// v0.58 – 2026-12-10: her dosya gönderildiği anda seçili olan TV'ye gider (sonradan başka TV seçilse de)
+// v0.59 – 2026-12-10: tek dosyayı sıradan çıkarma; önceki v0.58: her dosya gönderildiği anda seçili olan TV'ye gider (sonradan başka TV seçilse de)
 // önceki: v0.57 – gönderim kuyruğu: TV kapalıyken gönderilen dosyalar telefonda bekler, TV açılınca kendiliğinden gider (uygulama kapalıyken de)
 package com.onur.tvgonder
 
@@ -67,6 +67,14 @@ object SendQueue {
         save(c, items)
         schedule(c)
         return id
+    }
+
+    /** Tek dosyayı sıradan çıkarır. */
+    fun remove(c: Context, id: String) {
+        File(dir(c), id).deleteRecursively()
+        val left = list(c).filter { it.id != id }
+        save(c, left)
+        count.value = left.size
     }
 
     /** Kuyruğu boşaltır (kopyalar silinir). */
